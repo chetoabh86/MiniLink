@@ -1,18 +1,130 @@
-HTML
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MiniLink</title>
+<title>MiniLink - اختصر روابطك</title>
+<style>
+*{box-sizing:border-box}
+body{
+margin:0;
+font-family:Arial,sans-serif;
+background:#f4f7ff;
+color:#172554;
+min-height:100vh;
+display:flex;
+justify-content:center;
+align-items:center;
+padding:20px
+}
+.container{
+width:100%;
+max-width:520px;
+background:white;
+padding:35px 25px;
+border-radius:22px;
+text-align:center;
+box-shadow:0 12px 40px #00000012
+}
+.logo{font-size:38px;font-weight:bold;color:#2563eb}
+h1{font-size:27px}
+p{color:#64748b;line-height:1.8}
+input{
+width:100%;padding:17px;
+border:1px solid #cbd5e1;
+border-radius:12px;
+font-size:16px;
+margin:18px 0
+}
+button{
+width:100%;padding:16px;
+background:#2563eb;
+color:white;border:0;
+border-radius:12px;
+font-size:17px;
+font-weight:bold;
+cursor:pointer
+}
+button:disabled{opacity:.6}
+#result{display:none;margin-top:22px}
+#short{color:#2563eb;word-break:break-all}
+.copy{margin-top:12px;background:#0f766e}
+footer{margin-top:30px;color:#94a3b8;font-size:13px}
+</style>
 </head>
-<body style="font-family:Arial;text-align:center;background:#f1f5f9;padding:50px">
-<h1 style="color:#2563eb">MiniLink</h1>
-<h2>روابط قصيرة، إمكانيات كبيرة</h2>
-<p>اختصر روابطك وشاركها مع العالم</p>
-<input id="url" placeholder="ضع الرابط هنا" style="padding:15px;width:80%">
-<button onclick="alert('سنضيف خدمة الاختصار قريباً')" style="padding:15px;background:#2563eb;color:white;border:0">
+<body>
+<div class="container">
+<div class="logo">MiniLink 🔗</div>
+<h1>روابط قصيرة، إمكانيات كبيرة</h1>
+<p>اختصر روابطك الطويلة وشاركها مع العالم بسهولة.</p>
+
+<input id="url" type="url"
+placeholder="ضع الرابط الطويل هنا"
+dir="ltr">
+
+<button id="shorten" onclick="shortenUrl()">
 اختصر الرابط
 </button>
+
+<div id="result">
+<p>رابطك المختصر:</p>
+<p id="short" dir="ltr"></p>
+<button class="copy" onclick="copyLink()">
+نسخ الرابط
+</button>
+</div>
+
+<p id="message"></p>
+<footer>© 2026 MiniLink - جميع الحقوق محفوظة</footer>
+</div>
+
+<script>
+async function shortenUrl(){
+const input=document.getElementById('url');
+const button=document.getElementById('shorten');
+const message=document.getElementById('message');
+const result=document.getElementById('result');
+
+try{
+const address=new URL(input.value);
+if(!['http:','https:'].includes(address.protocol))
+throw new Error();
+}catch(e){
+message.textContent="يرجى إدخال رابط صحيح يبدأ بـ https://";
+return;
+}
+
+button.disabled=true;
+button.textContent="جارٍ الاختصار...";
+message.textContent="";
+result.style.display="none";
+
+try{
+const response=await fetch('/api/shorten',{
+method:'POST',
+headers:{'Content-Type':'application/json'},
+body:JSON.stringify({url:input.value})
+});
+const data=await response.json();
+if(!response.ok)throw new Error(data.error||"حدث خطأ");
+
+document.getElementById('short').textContent=data.shortUrl;
+result.style.display="block";
+}catch(e){
+message.textContent=e.message==="Failed to fetch"
+?"خدمة الاختصار لم تُفعّل بعد، سنكمل إعدادها."
+:e.message;
+}finally{
+button.disabled=false;
+button.textContent="اختصر الرابط";
+}
+}
+
+async function copyLink(){
+const value=document.getElementById('short').textContent;
+await navigator.clipboard.writeText(value);
+document.getElementById('message').textContent="تم نسخ الرابط بنجاح!";
+}
+</script>
 </body>
 </html>
